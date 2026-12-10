@@ -13,7 +13,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash|PowerShell|mcp__slimsh__.*",
+        "matcher": "Bash|PowerShell|mcp__.*slimsh__.*",
         "hooks": [
           {
             "type": "command",

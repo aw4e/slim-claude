@@ -30,6 +30,8 @@ try {
 
     const t = sh('node hooks/test.mjs', dir);
     check(t.status === 0, `hook tests: ${t.stdout.trim().split('\n').pop()}`);
+    const s = sh('node hooks/test-shell.mjs', dir);
+    check(s.status === 0, `slimsh from the shipped binary: ${(s.stdout.trim().split('\n').pop() || s.stderr.trim().split('\n')[0])}`);
   }
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });

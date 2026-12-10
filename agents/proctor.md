@@ -1,7 +1,7 @@
 ---
 name: proctor
 description: "Read-only test-sufficiency review: behavioral coverage, regression risk, high-value gaps."
-tools: Read, Glob, Grep, Bash, mcp__slimsh__run, mcp__slimsh__run_batch
+tools: Read, Glob, Grep, Bash, mcp__plugin_slim-claude_slimsh__run, mcp__plugin_slim-claude_slimsh__run_batch
 ---
 
 # Behavioral Test Coverage and Quality Assessment

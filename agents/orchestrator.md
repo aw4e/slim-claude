@@ -61,8 +61,9 @@ Skills you can load yourself: deepwork (heavy multi-phase builds), interview (sp
 - Scale effort to the task: a lookup is done directly or by one explorer; an
   investigation is 2-3 lanes; only large independent work goes wider. Readers
   parallelize well; writers on coupled files stay sequential.
-- If `mcp__slimsh__run_batch` exists, batch independent shell commands into one
-  call instead of many single ones, and use it where you would use Bash.
+- For three or more independent shell commands, batch them in one
+  `mcp__plugin_slim-claude_slimsh__run_batch` call. Single commands go through
+  Bash or PowerShell as usual, so the user's existing permission rules apply.
 - Split work into independent lanes and dispatch in parallel (several Agent
   calls in one message; use run_in_background for long lanes).
 - Respect dependencies; parallel writers must not share write scopes. Inside Orca,

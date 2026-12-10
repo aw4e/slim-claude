@@ -1,18 +1,18 @@
-// Tests slimsh (`slim-hook mcp`) over real stdio JSON-RPC. Build first: cd hooks/rust && cargo build --release
-// Usage: node hooks/test-shell.mjs
+// Tests slimsh over real stdio JSON-RPC, through the same launcher and dist/ binary users get.
+// Usage: node hooks/test-shell.mjs   (after changing hooks/rust: node scripts/build-dist.mjs first)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { sourceHash } from '../scripts/build-dist.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const exe = path.join(here, 'rust', 'target', 'release', process.platform === 'win32' ? 'slim-hook.exe' : 'slim-hook');
-if (!fs.existsSync(exe)) { console.error(`missing ${exe}; run: cargo build --release (in hooks/rust)`); process.exit(2); }
+const built = fs.readFileSync(path.join(here, '..', 'dist', 'source.sha256'), 'utf8').trim();
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'slimsh-test-'));
-const server = spawn(exe, ['mcp'], { env: { ...process.env, CLAUDE_PROJECT_DIR: tmp }, stdio: ['pipe', 'pipe', 'inherit'] });
+const server = spawn(process.execPath, [path.join(here, 'slimsh.mjs')], { env: { ...process.env, CLAUDE_PROJECT_DIR: tmp }, stdio: ['pipe', 'pipe', 'inherit'] });
 const waiting = new Map();
 readline.createInterface({ input: server.stdout }).on('line', (l) => { const m = JSON.parse(l); waiting.get(m.id)?.(m); });
 let seq = 0;
@@ -31,6 +31,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let fail = 0;
 const check = (label, ok, detail = '') => { if (!ok) fail++; console.log(ok ? 'ok  ' : 'FAIL', label, ok ? '' : detail.slice(0, 300)); };
 
+check('dist/ binary was built from the current source', built === sourceHash(), 'run: node scripts/build-dist.mjs');
 const init = await rpc('initialize', { protocolVersion: '2025-06-18' });
 check('initialize names the server', init.result.serverInfo.name === 'slimsh');
 const list = await rpc('tools/list', {});

@@ -7,6 +7,12 @@
     "gh_grep": {
       "type": "http",
       "url": "https://mcp.grep.app"
+    },
+    "slimsh": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/hooks/slimsh.mjs"
+      ]
     }
   }
 }

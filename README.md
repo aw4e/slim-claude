@@ -76,30 +76,27 @@ projects will cost more and scale with how much code the agents read. Ways to st
 - Use `council` and `oracle` (opus) only for decisions that deserve it.
 - Watch usage in your first sessions before pointing it at a large project.
 
-## slimsh (optional shell server, Rust)
+## slimsh (bundled shell server)
 
-slimsh is a small MCP server inside the same Rust binary as the hooks (`slim-hook mcp`). It gives two tools:
-`run` (one command) and `run_batch` (independent commands in parallel, one tool call). Build and register it once:
+The plugin ships **slimsh**, a small MCP server written in Rust, with two tools: `run` (one command) and `run_batch`
+(independent commands in parallel, in one tool call). It starts with the plugin; there is nothing to build or register.
 
-```
-cd hooks/rust && cargo build --release
-claude mcp add --scope user slimsh -- "<path-to-this-folder>/hooks/rust/target/release/slim-hook" mcp
-```
-
-(`slim-hook.exe` on Windows. Remove with `claude mcp remove --scope user slimsh`.)
-
+- **It runs whatever command it is given and is not a sandbox.** Claude Code asks permission for it as an MCP tool, and
+  your `Bash(...)` allow and deny rules do not apply to it. Choosing "always allow" lets the model run any command.
+  The slim-claude destructive-command guard does cover it. To turn it off: `/mcp`, then disable `slimsh`.
 - Plain calls to native tools (`git`, `node`, `cargo`, `python`, `rg`, `gh`, ...) start without a shell; anything else
   runs in bash (Git Bash on Windows; set `SLIMSH_BASH` to override).
 - Output goes to a temp file, so a background child cannot stall a call. A timeout kills the process tree. Long output
   returns head and tail, with the full file path.
-- Measured on one Windows machine, per call: `git --version` 34 ms direct, 50 ms through bash; `echo` 19 ms; a new `pwsh`
-  about 250 ms. Eight `git` calls take 61 ms in one `run_batch` against 273 ms one after another. Against a bash-based
-  tool the per-command gain is small; the larger saving is that a batch is one model turn instead of eight.
-- **It runs whatever command it is given and is not a sandbox.** Claude Code asks permission for it as an MCP tool, and
-  your `Bash(...)` allow and deny rules do not apply to it. Choosing "always allow" lets the model run any command.
-  The slim-claude destructive-command guard does cover it.
+- Measured on one Windows machine, per call: `git --version` 34 ms direct, 50 ms through bash; a new `pwsh` about
+  250 ms. Eight `git` calls take 61 ms in one `run_batch` against 273 ms one after another. Against a bash-based tool the
+  per-command gain is small; the larger saving is that a batch is one model turn instead of eight.
 - No persistent session: `cd` and variables do not carry over between calls. No interactive input.
-- Rebuilding fails on Windows while a session has the server running; close Claude Code first.
+
+**The binary.** `dist/` holds prebuilt files; the source is [`hooks/rust`](hooks/rust). Checksums are in
+`dist/SHA256SUMS`. To avoid trusting a prebuilt file, build it yourself: `node scripts/build-dist.mjs` (needs Rust).
+On a platform with no file in `dist/`, slimsh shows as failed in `/mcp` and everything else works. On Windows, an
+update cannot replace the file while a session is using it; close Claude Code first.
 
 The idea comes from [fastsh](https://github.com/QwinkleTee/fastsh); slimsh is written from scratch and shares no code.
 
@@ -139,7 +136,9 @@ Before a release, run all three:
 ```
 claude plugin validate .
 node hooks/test.mjs                    # add --rust for the Rust hooks
-node hooks/test-shell.mjs              # slimsh (needs the release build)
+node scripts/build-dist.mjs            # after changing hooks/rust: rebuild dist/ for this platform
+node hooks/test-shell.mjs              # slimsh, through the shipped launcher and binary
+gh workflow run binaries               # build and commit dist/ for every platform
 node scripts/check-fresh-clone.mjs     # clones origin as a Windows user would (autocrlf=true) and re-validates
 node scripts/smoke-live.mjs            # live: real claude -p sessions per agent/skill; costs money (~$2-3 in total)
 ```
@@ -160,4 +159,4 @@ MIT. Built on oh-my-opencode-slim and community agents from the oh-my-opencode m
 
 The bundled MCP servers (`context7`, `gh_grep`) are remote: library and code-search queries made by you
 or the agents are sent to mcp.context7.com and mcp.grep.app. Delete `.mcp.json` to disable them. The
-hooks run locally and send nothing. Full statement: [`PRIVACY.md`](PRIVACY.md).
+hooks and the slimsh shell server run locally and send nothing (commands you run through slimsh do whatever those commands do). Full statement: [`PRIVACY.md`](PRIVACY.md).

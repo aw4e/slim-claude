@@ -7,7 +7,7 @@
 - The destructive-command guard only matched the Bash tool. It now covers PowerShell too, including `Remove-Item -Recurse -Force` and `rmdir /s`.
 
 **Added**
-- slimsh: an optional MCP shell server in the Rust binary (`slim-hook mcp`) with `run` and parallel `run_batch`. The guard covers it, shell agents may use it, `explorer` cannot.
+- slimsh: a bundled MCP shell server written in Rust, with `run` and parallel `run_batch`, shipped prebuilt in `dist/`. It starts with the plugin and runs any command it is given (not a sandbox). The guard covers it, shell agents may use it, `explorer` cannot.
 - Orchestrator: effort scales with task size; a failing lane gets at most 3 rounds, then oracle, then a report; hedged claims ("should", "probably") must be backed by command output. Adapted from [lil-slim](https://github.com/Hytam-Tech/lil-slim).
 - `oracle` runs at high reasoning effort.
 

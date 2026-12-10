@@ -9,6 +9,9 @@ for confirmation or add a short note, and write nothing outside your machine. Th
 touch are a small per-session marker in your OS temp folder (`slim-claude-council-<session id>`) and,
 for `.slim-claude/`, files in your own project that you or the skills created.
 
+**The shell server.** The bundled slimsh server runs on your machine and executes the commands the model sends,
+after Claude Code's permission prompt. It sends nothing itself and keeps long command output in your temp folder.
+
 **What leaves your machine.**
 - Whatever Claude Code itself sends to the model provider you use. This plugin does not change that;
   its agents and skills are additional prompts inside the same conversation.
