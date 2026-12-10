@@ -82,7 +82,7 @@ The plugin ships **slimsh**, a small MCP server written in Rust, with two tools:
 (independent commands in parallel, in one tool call). It starts with the plugin; there is nothing to build or register.
 
 - **It runs whatever command it is given and is not a sandbox.** Claude Code asks permission for it as an MCP tool, and
-  your `Bash(...)` allow and deny rules do not apply to it. Choosing "always allow" lets the model run any command.
+  your `Bash(...)` allow and deny rules do not apply to it. Choosing "always allow" lets the model run any command, and in `bypassPermissions` mode there is no prompt at all.
   The slim-claude destructive-command guard does cover it. To turn it off: `/mcp`, then disable `slimsh`.
 - Plain calls to native tools (`git`, `node`, `cargo`, `python`, `rg`, `gh`, ...) start without a shell; anything else
   runs in bash (Git Bash on Windows; set `SLIMSH_BASH` to override).
