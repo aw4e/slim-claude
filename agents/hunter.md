@@ -1,7 +1,7 @@
 ---
 name: hunter
 description: "Read-only audit of error handling: swallowed failures, misleading fallbacks, retries, weak diagnostics."
-tools: Read, Glob, Grep, Bash, mcp__fastsh__run, mcp__fastsh__run_batch
+tools: Read, Glob, Grep, Bash, mcp__slimsh__run, mcp__slimsh__run_batch
 ---
 
 # Zero-Tolerance Silent Failure Audit

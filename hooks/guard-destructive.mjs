@@ -1,5 +1,5 @@
 // Asks for confirmation (never denies) before hard-to-reverse shell commands.
-// Covers Bash, PowerShell, and the optional fastsh MCP (run: cmd, run_batch: cmds/jobs, session: cmd/input).
+// Covers Bash, PowerShell, and the optional slimsh MCP (run: cmd, run_batch: cmds).
 import fs from 'node:fs';
 
 const PATTERNS = [
@@ -15,8 +15,7 @@ const PATTERNS = [
 
 let ti = {};
 try { ti = JSON.parse(fs.readFileSync(0, 'utf8')).tool_input ?? {}; } catch { process.exit(0); }
-const jobs = Array.isArray(ti.jobs) ? ti.jobs.map((j) => j?.cmd) : [];
-const command = [ti.command, ti.cmd, ti.input, ...(Array.isArray(ti.cmds) ? ti.cmds : []), ...jobs]
+const command = [ti.command, ti.cmd, ...(Array.isArray(ti.cmds) ? ti.cmds : [])]
   .filter((c) => typeof c === 'string').join('\n');
 
 const hit = PATTERNS.find(([re]) => re.test(command));

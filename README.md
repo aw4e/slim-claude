@@ -11,7 +11,7 @@ An orchestrator that plans work and hands it to specialist subagents (search, ar
 UI, implementation, audits), plus skills and a few safety hooks, for Claude Code. Adapted from
 [oh-my-opencode-slim](https://github.com/alvinunreal/oh-my-opencode-slim) (MIT).
 
-> **Status: beta (v0.2.0).** Passes `claude plugin validate`; the hooks have automated tests (54 cases) and a
+> **Status: beta (v0.2.0).** Passes `claude plugin validate`; the hooks have automated tests (52 cases, plus 25 for slimsh) and a
 > fresh-clone release gate. A live smoke suite (`scripts/smoke-live.mjs`, 36 real `claude -p` sessions on Windows)
 > confirms that with the orchestrator as main agent every agent is dispatched, read-only agents stay read-only,
 > the council runs 3 seats on 3 models plus a synthesis, and all skills load. Seven cases plant a known defect
@@ -76,25 +76,32 @@ projects will cost more and scale with how much code the agents read. Ways to st
 - Use `council` and `oracle` (opus) only for decisions that deserve it.
 - Watch usage in your first sessions before pointing it at a large project.
 
-## fastsh (optional, Windows)
+## slimsh (optional shell server, Rust)
 
-[fastsh](https://github.com/QwinkleTee/fastsh) is a third-party MCP server that runs shell commands from one
-long-lived process, so Windows does not start a new shell per command. slim-claude does not bundle or install it.
-When it is present: the orchestrator batches commands with `run_batch`, the shell-using agents can use it, the
-destructive-command guard also covers it, and `explorer` stays read-only.
-
-It is an unsigned binary from another author that edits your agent configuration, so read its
-[SECURITY.md](https://github.com/QwinkleTee/fastsh/blob/main/SECURITY.md), verify the checksum (or build from source),
-and preview the changes first:
+slimsh is a small MCP server inside the same Rust binary as the hooks (`slim-hook mcp`). It gives two tools:
+`run` (one command) and `run_batch` (independent commands in parallel, one tool call). Build and register it once:
 
 ```
-fastsh install --dry-run --only claude-code --with-rules --no-hooks
-fastsh install --only claude-code --with-rules --no-hooks
+cd hooks/rust && cargo build --release
+claude mcp add --scope user slimsh -- "<path-to-this-folder>/hooks/rust/target/release/slim-hook" mcp
 ```
 
-Keep `--no-hooks`. fastsh's default hook *denies* Bash and PowerShell, which also affects every other plugin and
-agent on your machine. slim-claude's integration was tested against a stand-in server with the same tool names and
-argument shapes, not against the real binary.
+(`slim-hook.exe` on Windows. Remove with `claude mcp remove --scope user slimsh`.)
+
+- Plain calls to native tools (`git`, `node`, `cargo`, `python`, `rg`, `gh`, ...) start without a shell; anything else
+  runs in bash (Git Bash on Windows; set `SLIMSH_BASH` to override).
+- Output goes to a temp file, so a background child cannot stall a call. A timeout kills the process tree. Long output
+  returns head and tail, with the full file path.
+- Measured on one Windows machine, per call: `git --version` 34 ms direct, 50 ms through bash; `echo` 19 ms; a new `pwsh`
+  about 250 ms. Eight `git` calls take 61 ms in one `run_batch` against 273 ms one after another. Against a bash-based
+  tool the per-command gain is small; the larger saving is that a batch is one model turn instead of eight.
+- **It runs whatever command it is given and is not a sandbox.** Claude Code asks permission for it as an MCP tool, and
+  your `Bash(...)` allow and deny rules do not apply to it. Choosing "always allow" lets the model run any command.
+  The slim-claude destructive-command guard does cover it.
+- No persistent session: `cd` and variables do not carry over between calls. No interactive input.
+- Rebuilding fails on Windows while a session has the server running; close Claude Code first.
+
+The idea comes from [fastsh](https://github.com/QwinkleTee/fastsh); slimsh is written from scratch and shares no code.
 
 ## Hooks
 
@@ -102,7 +109,7 @@ All local; nothing is sent anywhere. The guards ask for confirmation; they never
 
 - `SessionStart`: points the session at `.slim-claude/codemap.json` and any active deepwork task, so resume and compaction keep context.
 - `UserPromptSubmit`: once per session, nudges toward the `council` skill when the prompt asks for consensus or a second opinion.
-- `PreToolUse` Bash, PowerShell, fastsh: confirms force-push, `git reset --hard`, `git clean -f`, recursive force deletes (`rm -rf`, `Remove-Item -Recurse -Force`, `rmdir /s`), and worktree removal.
+- `PreToolUse` Bash, PowerShell, slimsh: confirms force-push, `git reset --hard`, `git clean -f`, recursive force deletes (`rm -rf`, `Remove-Item -Recurse -Force`, `rmdir /s`), and worktree removal.
 - `PreToolUse` Write/Edit: confirms writes to `.env*` (except `.example`), `*.pem`, `*.key`, SSH keys, or content that looks like a cloud/GitHub/Anthropic/Slack key or private key block.
 - `PostToolUse` Write/Edit: after a `.json` edit, reports a parse error back to the model.
 
@@ -132,6 +139,7 @@ Before a release, run all three:
 ```
 claude plugin validate .
 node hooks/test.mjs                    # add --rust for the Rust hooks
+node hooks/test-shell.mjs              # slimsh (needs the release build)
 node scripts/check-fresh-clone.mjs     # clones origin as a Windows user would (autocrlf=true) and re-validates
 node scripts/smoke-live.mjs            # live: real claude -p sessions per agent/skill; costs money (~$2-3 in total)
 ```

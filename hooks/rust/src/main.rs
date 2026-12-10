@@ -9,6 +9,8 @@ use std::io::Read;
 use std::path::Path;
 use std::{env, fs};
 
+mod shell;
+
 fn input() -> Value {
     let mut s = String::new();
     let _ = std::io::stdin().read_to_string(&mut s);
@@ -40,12 +42,9 @@ fn ask(event: &str, reason: String) {
 
 fn guard_destructive(v: &Value) {
     let ti = &v["tool_input"];
-    let mut parts: Vec<&str> = ["command", "cmd", "input"].iter().filter_map(|k| ti[*k].as_str()).collect();
+    let mut parts: Vec<&str> = ["command", "cmd"].iter().filter_map(|k| ti[*k].as_str()).collect();
     if let Some(a) = ti["cmds"].as_array() {
         parts.extend(a.iter().filter_map(|c| c.as_str()));
-    }
-    if let Some(a) = ti["jobs"].as_array() {
-        parts.extend(a.iter().filter_map(|j| j["cmd"].as_str()));
     }
     let cmd = parts.join("\n");
     let rules = [
@@ -183,8 +182,13 @@ fn session_start(v: &Value) {
 }
 
 fn main() {
+    let mode = env::args().nth(1);
+    // The MCP server reads stdin as a stream, so it must start before input() consumes it.
+    if mode.as_deref() == Some("mcp") {
+        return shell::serve();
+    }
     let v = input();
-    match env::args().nth(1).as_deref() {
+    match mode.as_deref() {
         Some("guard-destructive") => guard_destructive(&v),
         Some("guard-secrets") => guard_secrets(&v),
         Some("check-json") => check_json(&v),

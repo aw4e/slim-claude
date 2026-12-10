@@ -34,11 +34,9 @@ for (const c of ['git push origin main', 'git status', 'rm file.txt', 'ls -la'])
 for (const c of ['Remove-Item -Recurse -Force build', 'remove-item build -force -recurse', 'rm -r -f dist', 'rmdir /s /q dist']) expect(`ask: ${c}`, bash(c), 'guard:');
 for (const c of ['Remove-Item file.txt', 'Remove-Item -Force file.txt', 'docker rm -f web', 'rm -r emptydir']) expect(`pass: ${c}`, bash(c), '');
 const tool = (tool_input) => run('guard-destructive', { tool_input });
-expect('fastsh run', tool({ cmd: 'git reset --hard' }), 'guard:');
-expect('fastsh run_batch cmds', tool({ cmds: ['git status', 'rm -rf x'] }), 'guard:');
-expect('fastsh run_batch jobs', tool({ jobs: [{ id: 'a', cmd: 'git push -f' }] }), 'guard:');
-expect('fastsh session write', tool({ action: 'write', input: 'rm -rf /tmp/x' }), 'guard:');
-expect('fastsh safe batch', tool({ cmds: ['git status', 'ls'] }), '');
+expect('slimsh run', tool({ cmd: 'git reset --hard' }), 'guard:');
+expect('slimsh run_batch cmds', tool({ cmds: ['git status', 'rm -rf x'] }), 'guard:');
+expect('slimsh safe batch', tool({ cmds: ['git status', 'ls'] }), '');
 // guard-secrets
 expect('aws key', secret({ file_path: 'a.txt', content: fake.aws }), 'AWS');
 expect('github token', secret({ file_path: 'a.txt', new_string: fake.gh }), 'GitHub');

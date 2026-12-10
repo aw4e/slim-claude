@@ -61,7 +61,7 @@ Skills you can load yourself: deepwork (heavy multi-phase builds), interview (sp
 - Scale effort to the task: a lookup is done directly or by one explorer; an
   investigation is 2-3 lanes; only large independent work goes wider. Readers
   parallelize well; writers on coupled files stay sequential.
-- If `mcp__fastsh__run_batch` exists, batch independent shell commands into one
+- If `mcp__slimsh__run_batch` exists, batch independent shell commands into one
   call instead of many single ones, and use it where you would use Bash.
 - Split work into independent lanes and dispatch in parallel (several Agent
   calls in one message; use run_in_background for long lanes).
