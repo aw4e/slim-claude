@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0 (beta)
+
+**Fixed**
+- The orchestrator now carries the basics it lost: running with `--agent` replaces the default Claude Code system prompt, so reading before editing, parallel tool calls, verification, and confirmation before destructive actions had no instruction.
+- The destructive-command guard only matched the Bash tool. It now covers PowerShell too, including `Remove-Item -Recurse -Force` and `rmdir /s`.
+
+**Added**
+- Optional [fastsh](https://github.com/QwinkleTee/fastsh) support: guard coverage, shell agents may use it, `explorer` cannot.
+- Orchestrator: effort scales with task size; a failing lane gets at most 3 rounds, then oracle, then a report; hedged claims ("should", "probably") must be backed by command output. Adapted from [lil-slim](https://github.com/Hytam-Tech/lil-slim).
+- `oracle` runs at high reasoning effort.
+
 ## 0.1.0 (beta)
 
 First public release. Adapted from [oh-my-opencode-slim](https://github.com/alvinunreal/oh-my-opencode-slim) (MIT).

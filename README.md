@@ -11,7 +11,7 @@ An orchestrator that plans work and hands it to specialist subagents (search, ar
 UI, implementation, audits), plus skills and a few safety hooks, for Claude Code. Adapted from
 [oh-my-opencode-slim](https://github.com/alvinunreal/oh-my-opencode-slim) (MIT).
 
-> **Status: beta (v0.1.0).** Passes `claude plugin validate`; the hooks have automated tests (41 cases) and a
+> **Status: beta (v0.2.0).** Passes `claude plugin validate`; the hooks have automated tests (54 cases) and a
 > fresh-clone release gate. A live smoke suite (`scripts/smoke-live.mjs`, 36 real `claude -p` sessions on Windows)
 > confirms that with the orchestrator as main agent every agent is dispatched, read-only agents stay read-only,
 > the council runs 3 seats on 3 models plus a synthesis, and all skills load. Seven cases plant a known defect
@@ -76,13 +76,33 @@ projects will cost more and scale with how much code the agents read. Ways to st
 - Use `council` and `oracle` (opus) only for decisions that deserve it.
 - Watch usage in your first sessions before pointing it at a large project.
 
+## fastsh (optional, Windows)
+
+[fastsh](https://github.com/QwinkleTee/fastsh) is a third-party MCP server that runs shell commands from one
+long-lived process, so Windows does not start a new shell per command. slim-claude does not bundle or install it.
+When it is present: the orchestrator batches commands with `run_batch`, the shell-using agents can use it, the
+destructive-command guard also covers it, and `explorer` stays read-only.
+
+It is an unsigned binary from another author that edits your agent configuration, so read its
+[SECURITY.md](https://github.com/QwinkleTee/fastsh/blob/main/SECURITY.md), verify the checksum (or build from source),
+and preview the changes first:
+
+```
+fastsh install --dry-run --only claude-code --with-rules --no-hooks
+fastsh install --only claude-code --with-rules --no-hooks
+```
+
+Keep `--no-hooks`. fastsh's default hook *denies* Bash and PowerShell, which also affects every other plugin and
+agent on your machine. slim-claude's integration was tested against a stand-in server with the same tool names and
+argument shapes, not against the real binary.
+
 ## Hooks
 
 All local; nothing is sent anywhere. The guards ask for confirmation; they never deny.
 
 - `SessionStart`: points the session at `.slim-claude/codemap.json` and any active deepwork task, so resume and compaction keep context.
 - `UserPromptSubmit`: once per session, nudges toward the `council` skill when the prompt asks for consensus or a second opinion.
-- `PreToolUse` Bash: confirms force-push, `git reset --hard`, `git clean -f`, `rm -rf`, and worktree removal.
+- `PreToolUse` Bash, PowerShell, fastsh: confirms force-push, `git reset --hard`, `git clean -f`, recursive force deletes (`rm -rf`, `Remove-Item -Recurse -Force`, `rmdir /s`), and worktree removal.
 - `PreToolUse` Write/Edit: confirms writes to `.env*` (except `.example`), `*.pem`, `*.key`, SSH keys, or content that looks like a cloud/GitHub/Anthropic/Slack key or private key block.
 - `PostToolUse` Write/Edit: after a `.json` edit, reports a parse error back to the model.
 
@@ -126,7 +146,7 @@ node scripts/smoke-live.mjs            # live: real claude -p sessions per agent
 
 MIT. Built on oh-my-opencode-slim and community agents from the oh-my-opencode marketplace, with
 `hunter` and `proctor` derived from Archon. Upstream copyright notices are retained in
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Not affiliated with or endorsed by those projects.
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). Some orchestrator rules are adapted from [lil-slim](https://github.com/Hytam-Tech/lil-slim). Not affiliated with or endorsed by those projects.
 
 ## Privacy
 

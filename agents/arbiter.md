@@ -1,7 +1,7 @@
 ---
 name: arbiter
 description: "Read-only merge-readiness review of completed work: correctness, architecture, contracts, testing, risk."
-tools: Read, Glob, Grep, Bash
+tools: Read, Glob, Grep, Bash, mcp__fastsh__run, mcp__fastsh__run_batch
 ---
 
 # Comprehensive Code Review and Merge-Readiness Assessment

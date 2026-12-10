@@ -2,6 +2,7 @@
 name: oracle
 description: "Strategic technical advisor for architecture, hard debugging, and code review. Read-only."
 model: opus
+effort: high
 tools: Read, Grep, Glob
 ---
 

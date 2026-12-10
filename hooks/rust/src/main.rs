@@ -39,7 +39,15 @@ fn ask(event: &str, reason: String) {
 }
 
 fn guard_destructive(v: &Value) {
-    let cmd = str_at(v, &["tool_input", "command"]);
+    let ti = &v["tool_input"];
+    let mut parts: Vec<&str> = ["command", "cmd", "input"].iter().filter_map(|k| ti[*k].as_str()).collect();
+    if let Some(a) = ti["cmds"].as_array() {
+        parts.extend(a.iter().filter_map(|c| c.as_str()));
+    }
+    if let Some(a) = ti["jobs"].as_array() {
+        parts.extend(a.iter().filter_map(|j| j["cmd"].as_str()));
+    }
+    let cmd = parts.join("\n");
     let rules = [
         (r"\bgit\s+push\b[^|;&]*(--force\b|--force-with-lease\b|\s-f\b)", "force-push rewrites remote history"),
         (r"\bgit\s+reset\s+--hard\b", "git reset --hard discards uncommitted work"),
@@ -47,8 +55,10 @@ fn guard_destructive(v: &Value) {
         (r"\bgit\s+worktree\s+remove\b", "removes a worktree"),
         (r"\borca\s+worktree\s+rm\b", "removes an Orca worktree"),
         (r"\brm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r)\b", "recursive force delete"),
+        (r"(?i)\b(remove-item|ri|rm|rmdir|rd|del)\b[^|;&\n]*(\s-r(ecurse)?\b[^|;&\n]*\s-f(orce|o)?\b|\s-f(orce|o)?\b[^|;&\n]*\s-r(ecurse)?\b)", "recursive force delete"),
+        (r"(?i)\b(rmdir|rd)\s+/s\b", "recursive directory delete"),
     ];
-    if let Some((_, why)) = rules.iter().find(|(p, _)| re(p).is_match(cmd)) {
+    if let Some((_, why)) = rules.iter().find(|(p, _)| re(p).is_match(&cmd)) {
         ask("PreToolUse", format!("slim-claude guard: {why}. Confirm before running."));
     }
 }

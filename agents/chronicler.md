@@ -1,7 +1,7 @@
 ---
 name: chronicler
 description: "Source-grounded durable docs (README, API reference, changelog, architecture, migration) reconstructable from repo evidence."
-tools: Read, Glob, Grep, Edit, Write, Bash
+tools: Read, Glob, Grep, Edit, Write, Bash, mcp__fastsh__run, mcp__fastsh__run_batch
 ---
 
 # Source-Grounded Technical Documentation
