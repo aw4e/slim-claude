@@ -13,7 +13,7 @@ const problems = [];
 
 const DIST_BINARY = /^dist\/slimsh-(win32-x64\.exe|linux-(x64|arm64)|darwin-(x64|arm64))$/;
 // Invisible and direction-changing characters can hide instructions from a reviewer but not from a model.
-const HIDDEN = /[­​-‏‪-‮⁠-⁤⁦-⁩﻿]|[\u{e0000}-\u{e007f}]/u;
+const HIDDEN = /[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]|[\u{e0000}-\u{e007f}]/u;
 
 for (const f of files) {
   const data = read(f);
