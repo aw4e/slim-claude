@@ -11,6 +11,18 @@
 - Orchestrator: effort scales with task size; a failing lane gets at most 3 rounds, then oracle, then a report; hedged claims ("should", "probably") must be backed by command output. Adapted from [lil-slim](https://github.com/Hytam-Tech/lil-slim).
 - `oracle` runs at high reasoning effort.
 
+**Platform**
+- The prebuilt slimsh binary is Windows x64 only in this release. On macOS and Linux everything else works; slimsh shows as failed in `/mcp` unless you build it with `node scripts/build-dist.mjs` (needs Rust).
+
+**Verified (Windows)**
+- `claude plugin validate`, 52 hook tests (Node and Rust), 25 slimsh protocol tests through the shipped binary, a fresh-clone gate, 36 live `claude -p` sessions, and live checks that slimsh runs batches, is stopped by the guard on `git reset --hard`, and is unavailable to `explorer`.
+
+**Not verified**
+- macOS, Linux, long interactive sessions, large projects. The CI workflow for other platforms has not been run.
+
+**Known limits**
+- slimsh runs any command it is given and is not a sandbox. Your `Bash(...)` permission rules do not apply to it, and in `bypassPermissions` mode there is no prompt.
+
 ## 0.1.0 (beta)
 
 First public release. Adapted from [oh-my-opencode-slim](https://github.com/alvinunreal/oh-my-opencode-slim) (MIT).

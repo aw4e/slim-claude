@@ -93,7 +93,7 @@ The plugin ships **slimsh**, a small MCP server written in Rust, with two tools:
   per-command gain is small; the larger saving is that a batch is one model turn instead of eight.
 - No persistent session: `cd` and variables do not carry over between calls. No interactive input.
 
-**The binary.** `dist/` holds prebuilt files; the source is [`hooks/rust`](hooks/rust). Checksums are in
+**The binary.** `dist/` holds the prebuilt file, **Windows x64 only for now**; the source is [`hooks/rust`](hooks/rust). Checksums are in
 `dist/SHA256SUMS`. To avoid trusting a prebuilt file, build it yourself: `node scripts/build-dist.mjs` (needs Rust).
 On a platform with no file in `dist/`, slimsh shows as failed in `/mcp` and everything else works. On Windows, an
 update cannot replace the file while a session is using it; close Claude Code first.
