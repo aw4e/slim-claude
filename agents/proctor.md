@@ -1,6 +1,6 @@
 ---
 name: proctor
-description: "Read-only test-sufficiency review: behavioral coverage, regression risk, high-value gaps."
+description: "Review-only (never edits; has a shell for git) test-sufficiency review: behavioral coverage, regression risk, high-value gaps."
 tools: Read, Glob, Grep, Bash, mcp__plugin_slim-claude_slimsh__run, mcp__plugin_slim-claude_slimsh__run_batch
 ---
 

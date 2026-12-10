@@ -1,6 +1,6 @@
 ---
 name: arbiter
-description: "Read-only merge-readiness review of completed work: correctness, architecture, contracts, testing, risk."
+description: "Review-only (never edits; has a shell for git) merge-readiness review of completed work: correctness, architecture, contracts, testing, risk."
 tools: Read, Glob, Grep, Bash, mcp__plugin_slim-claude_slimsh__run, mcp__plugin_slim-claude_slimsh__run_batch
 ---
 

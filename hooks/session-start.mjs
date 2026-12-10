@@ -18,6 +18,8 @@ if (fs.existsSync(deepwork)) {
     const progress = path.join(deepwork, slug.name, 'progress.md');
     if (!fs.existsSync(progress)) continue;
     const first = fs.readFileSync(progress, 'utf8').split(/\r?\n/, 1)[0] ?? '';
+    // The folder name comes from the opened repository: anything but a plain slug could smuggle in instructions.
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(slug.name)) continue;
     if (!/status:\s*completed/i.test(first)) {
       notes.push(`Deepwork task "${slug.name}" looks active. If this session continues it, load the deepwork skill and read .slim-claude/deepwork/${slug.name}/progress.md before anything else.`);
     }

@@ -40,10 +40,22 @@ fn ask(event: &str, reason: String) {
     );
 }
 
+/// False only when the plugin folder is known and ships no slimsh for this platform.
+fn has_slimsh() -> bool {
+    let os = match env::consts::OS {
+        "windows" => "win32",
+        "macos" => "darwin",
+        other => other,
+    };
+    let arch = if cfg!(windows) || env::consts::ARCH == "x86_64" { "x64" } else { "arm64" };
+    env::var_os("CLAUDE_PLUGIN_ROOT")
+        .is_none_or(|root| Path::new(&root).join("dist").join(format!("slimsh-{os}-{arch}{}", env::consts::EXE_SUFFIX)).is_file())
+}
+
 fn guard_destructive(v: &Value) {
     let ti = &v["tool_input"];
     let shell_tool = matches!(v["tool_name"].as_str(), Some("Bash" | "PowerShell"));
-    if shell_tool && env::var("SLIMSH_ONLY").as_deref() == Ok("1") && ti["run_in_background"] != true {
+    if shell_tool && env::var("SLIMSH_ONLY").as_deref() == Ok("1") && ti["run_in_background"] != true && has_slimsh() {
         println!(
             "{}",
             json!({"hookSpecificOutput": {
@@ -65,7 +77,10 @@ fn guard_destructive(v: &Value) {
         (r"\bgit\s+clean\b[^|;&]*\s-[a-z]*f", "git clean -f deletes untracked files"),
         (r"\bgit\s+worktree\s+remove\b", "removes a worktree"),
         (r"\borca\s+worktree\s+rm\b", "removes an Orca worktree"),
-        (r"\brm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r)\b", "recursive force delete"),
+        (r"\brm\s+(-[a-zA-Z]*[rR][a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*[rR])[a-zA-Z]*\b", "recursive force delete"),
+        (r"\brm\b[^|;&\n]*(--recursive\b[^|;&\n]*--force\b|--force\b[^|;&\n]*--recursive\b)", "recursive force delete"),
+        (r"\bfind\b[^|;&\n]*\s-delete\b", "find -delete removes every match"),
+        (r"\bgit\s+push\b[^|;&\n]*\s\+[\w./-]", "a +ref push rewrites remote history"),
         (r"(?i)\b(remove-item|ri|rm|rmdir|rd|del)\b[^|;&\n]*(\s-r(ecurse)?\b[^|;&\n]*\s-f(orce|o)?\b|\s-f(orce|o)?\b[^|;&\n]*\s-r(ecurse)?\b)", "recursive force delete"),
         (r"(?i)\b(rmdir|rd)\s+/s\b", "recursive directory delete"),
     ];
@@ -179,6 +194,10 @@ fn session_start(v: &Value) {
     if let Ok(dir) = fs::read_dir(root.join("deepwork")) {
         for slug in dir.flatten().filter(|d| d.path().is_dir()) {
             let name = slug.file_name().to_string_lossy().into_owned();
+            // The folder name comes from the opened repository: anything but a plain slug could smuggle in instructions.
+            if !re(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$").is_match(&name) {
+                continue;
+            }
             let Ok(text) = fs::read_to_string(slug.path().join("progress.md")) else { continue };
             if !done.is_match(text.lines().next().unwrap_or("")) {
                 notes.push(format!("Deepwork task \"{name}\" looks active. If this session continues it, load the deepwork skill and read .slim-claude/deepwork/{name}/progress.md before anything else."));

@@ -1,0 +1,39 @@
+name: verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # A contributed binary cannot be reviewed. Only maintainers and the binaries workflow write dist/.
+      - name: Pull requests must not change dist/
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          changed=$(git diff --name-only "${{ github.event.pull_request.base.sha }}"...HEAD -- dist)
+          if [ -n "$changed" ]; then echo "::error::pull requests may not change dist/: $changed"; exit 1; fi
+
+      - run: node scripts/security-check.mjs
+
+      - run: cargo test --release --locked
+        working-directory: hooks/rust
+
+      # A pull request is tested against a binary built from its own source; main against the committed one.
+      - name: Build from the pull request's source
+        if: github.event_name == 'pull_request'
+        run: node scripts/build-dist.mjs --target x86_64-pc-windows-msvc
+
+      - run: node hooks/test.mjs
+      - run: node hooks/test-shell.mjs

@@ -10,7 +10,10 @@ const PATTERNS = [
   [/\bgit\s+clean\b[^|;&]*\s-[a-z]*f/, 'git clean -f deletes untracked files'],
   [/\bgit\s+worktree\s+remove\b/, 'removes a worktree'],
   [/\borca\s+worktree\s+rm\b/, 'removes an Orca worktree'],
-  [/\brm\s+(-[a-z]*r[a-z]*f|-[a-z]*f[a-z]*r)\b/, 'recursive force delete'],
+  [/\brm\s+(-[a-zA-Z]*[rR][a-zA-Z]*f|-[a-zA-Z]*f[a-zA-Z]*[rR])[a-zA-Z]*\b/, 'recursive force delete'],
+  [/\brm\b[^|;&\n]*(--recursive\b[^|;&\n]*--force\b|--force\b[^|;&\n]*--recursive\b)/, 'recursive force delete'],
+  [/\bfind\b[^|;&\n]*\s-delete\b/, 'find -delete removes every match'],
+  [/\bgit\s+push\b[^|;&\n]*\s\+[\w./-]/, 'a +ref push rewrites remote history'],
   [/\b(remove-item|ri|rm|rmdir|rd|del)\b[^|;&\n]*(\s-r(ecurse)?\b[^|;&\n]*\s-f(orce|o)?\b|\s-f(orce|o)?\b[^|;&\n]*\s-r(ecurse)?\b)/i, 'recursive force delete'],
   [/\b(rmdir|rd)\s+\/s\b/i, 'recursive directory delete'],
 ];
@@ -21,7 +24,7 @@ const ti = input.tool_input ?? {};
 
 // Opt-in: SLIMSH_ONLY=1 sends shell work to slimsh. Background commands stay (slimsh has no background mode),
 // and nothing is blocked when this platform has no slimsh binary to send it to.
-const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+const dist = path.join(process.env.CLAUDE_PLUGIN_ROOT || path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), 'dist');
 const hasSlimsh = () => fs.existsSync(path.join(dist, `slimsh-${process.platform}-${process.platform === 'win32' ? 'x64.exe' : process.arch}`));
 if (process.env.SLIMSH_ONLY === '1' && /^(Bash|PowerShell)$/.test(input.tool_name ?? '') && !ti.run_in_background && hasSlimsh()) {
   console.log(JSON.stringify({

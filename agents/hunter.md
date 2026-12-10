@@ -1,6 +1,6 @@
 ---
 name: hunter
-description: "Read-only audit of error handling: swallowed failures, misleading fallbacks, retries, weak diagnostics."
+description: "Review-only (never edits; has a shell for git) audit of error handling: swallowed failures, misleading fallbacks, retries, weak diagnostics."
 tools: Read, Glob, Grep, Bash, mcp__plugin_slim-claude_slimsh__run, mcp__plugin_slim-claude_slimsh__run_batch
 ---
 

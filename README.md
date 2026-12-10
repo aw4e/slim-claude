@@ -54,7 +54,8 @@ Nothing else is required. Obsidian, Orca, `rtk`, and a debugger backend are opti
 | fixer | sonnet | bounded implementation |
 | observer | sonnet | images, PDFs, screenshots, diagrams |
 | councillor / council | per seat / opus | multi-model consensus (see the `council` skill) |
-| janitor, paladin, arbiter, hunter, proctor | session model | read-only audits: maintainability, security, merge-readiness, error paths, test gaps |
+| janitor, paladin | session model | read-only audits: maintainability, security |
+| arbiter, hunter, proctor | session model | review merge-readiness, error paths, test gaps; they have a shell, so "do not edit" is a rule, not a sandbox |
 | validator, debugger, documenter, chronicler | session model | run tests/builds, live debugging (needs a debugger MCP), docs |
 
 Skills (invoke as `/slim-claude:<name>`): `deepwork` (multi-phase heavy builds), `interview` (spec Q&A),

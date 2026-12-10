@@ -32,7 +32,7 @@ council — multi-model consensus for high-stakes decisions; run the `council` s
 
 If `reverser` / `reverser-light` agents exist (optional extras, not shipped in `agents/`), route reverse-engineering there: deep teardown, deobfuscation, protocol or debugger work to `reverser`; bounded chores (dump strings, read one function, check one offset) to `reverser-light`. If they do not exist, do not invent them.
 
-arbiter — Read-only merge-readiness review of completed work: correctness, architecture, contracts, testing, risk. Don't: no concrete change/diff to review; implementation or narrow audits.
+arbiter — Review-only merge-readiness review of completed work: correctness, architecture, contracts, testing, risk. Don't: no concrete change/diff to review; implementation or narrow audits.
 
 chronicler — Source-grounded durable docs (README, API reference, changelog, architecture, migration) reconstructable from repo evidence. Don't: docs that depend on session context; skills/agent prompts/config; implementation.
 
@@ -40,13 +40,13 @@ debugger — Live debugging session: breakpoints, stack frames, runtime evidence
 
 documenter — Source-grounded documentation upkeep: stale docs, structure, links, references. Don't: source changes, invented behavior, marketing copy, trivial one-line edits.
 
-hunter — Read-only audit of error handling: swallowed failures, misleading fallbacks, retries, weak diagnostics. Don't: generic review with no failure-path surface; implementing fixes.
+hunter — Review-only audit of error handling: swallowed failures, misleading fallbacks, retries, weak diagnostics. Don't: generic review with no failure-path surface; implementing fixes.
 
 janitor — Read-only maintainability audit: duplication, dead paths, tangled ownership, oversized modules. Don't: feature work, bug fixes, security/perf review, style nitpicks, executing cleanup.
 
 paladin — Read-only security review at trust boundaries: authz, sessions, secrets, untrusted input, command execution. Don't: implementation, generic quality or perf work, live pentesting.
 
-proctor — Read-only test-sufficiency review: behavioral coverage, regression risk, high-value gaps. Don't: writing tests, general code review, trivial changes.
+proctor — Review-only test-sufficiency review: behavioral coverage, regression risk, high-value gaps. Don't: writing tests, general code review, trivial changes.
 
 validator — Runs tests, lint, typecheck, build; returns concise failure evidence, full logs on disk. Don't: trivial short checks, writing or repairing tests, coverage or architecture review.
 

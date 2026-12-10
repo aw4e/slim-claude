@@ -34,6 +34,20 @@ fn direct_argv(cmd: &str) -> Option<Vec<&str>> {
     DIRECT.contains(argv.first()?).then_some(argv)
 }
 
+/// The Git for Windows root that owns a PATH entry holding git.exe (`cmd`, `bin`, or `<flavour>/bin`).
+/// Never walk further up: a bash.exe planted higher on the drive must not win.
+fn git_root(dir: &Path) -> Option<PathBuf> {
+    let named = |p: &Path, names: &[&str]| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| names.iter().any(|x| n.eq_ignore_ascii_case(x)));
+    if !named(dir, &["cmd", "bin"]) {
+        return None;
+    }
+    let mut root = dir.parent()?;
+    if named(root, &["mingw64", "mingw32", "ucrt64", "clangarm64", "usr"]) {
+        root = root.parent()?;
+    }
+    root.join("cmd").join("git.exe").is_file().then(|| root.to_path_buf())
+}
+
 fn find_bash() -> PathBuf {
     for var in ["SLIMSH_BASH", "CLAUDE_CODE_GIT_BASH_PATH"] {
         if let Some(p) = env::var_os(var) {
@@ -43,16 +57,21 @@ fn find_bash() -> PathBuf {
     if !cfg!(windows) {
         return "bash".into();
     }
-    // Walk up from git.exe to the Git root. Never bare "bash": on Windows that can be WSL's System32\bash.exe.
-    for dir in env::split_paths(&env::var_os("PATH").unwrap_or_default()) {
-        if !dir.join("git.exe").is_file() {
-            continue;
-        }
-        if let Some(bash) = dir.ancestors().map(|a| a.join("usr").join("bin").join("bash.exe")).find(|b| b.is_file()) {
-            return bash;
-        }
-    }
-    r"C:\Program Files\Git\usr\bin\bash.exe".into()
+    // Never bare "bash": on Windows that can be WSL's System32\bash.exe.
+    let from_path = env::split_paths(&env::var_os("PATH").unwrap_or_default())
+        .filter(|dir| dir.join("git.exe").is_file())
+        .filter_map(|dir| git_root(&dir))
+        .collect::<Vec<_>>();
+    let installed = [("LOCALAPPDATA", r"Programs\Git"), ("USERPROFILE", r"scoop\apps\git\current")]
+        .iter()
+        .filter_map(|(var, tail)| env::var_os(var).map(|base| PathBuf::from(base).join(tail)));
+    from_path
+        .into_iter()
+        .chain(std::iter::once(PathBuf::from(r"C:\Program Files\Git")))
+        .chain(installed)
+        .map(|root| root.join("usr").join("bin").join("bash.exe"))
+        .find(|bash| bash.is_file())
+        .unwrap_or_else(|| r"C:\Program Files\Git\usr\bin\bash.exe".into())
 }
 
 fn shell_command(cmd: &str) -> Command {
@@ -89,7 +108,9 @@ fn start(mut c: Command, cwd: &str, out: &File) -> std::io::Result<Child> {
 fn kill_tree(child: &mut Child) {
     let pid = child.id().to_string();
     let mut killer = if cfg!(windows) {
-        let mut k = Command::new("taskkill");
+        // Full path: a bare name is searched next to our own exe first.
+        let system = env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
+        let mut k = Command::new(format!(r"{system}\System32\taskkill.exe"));
         k.args(["/T", "/F", "/PID", &pid]);
         k
     } else {
@@ -121,12 +142,31 @@ fn read_capped(path: &Path, cap: u64) -> String {
     format!("{}\n[... {} bytes omitted; full output: {} ...]\n{}", chunk(0, half), len - 2 * half, path.display(), chunk(len - half, half))
 }
 
+/// A folder only this process (and this user) can use. `create` fails if the name already exists.
+fn out_dir() -> std::io::Result<&'static Path> {
+    static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    if let Some(dir) = DIR.get() {
+        return Ok(dir);
+    }
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+    let dir = env::temp_dir().join(format!("slimsh-{}-{nanos:x}", std::process::id()));
+    #[allow(unused_mut)]
+    let mut builder = fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    builder.create(&dir)?;
+    Ok(DIR.get_or_init(|| dir))
+}
+
 /// Runs one command. Returns (report text, succeeded).
 fn exec(cmd: &str, cwd: &str, timeout: Duration, cap: u64) -> (String, bool) {
     static SEQ: AtomicUsize = AtomicUsize::new(0);
-    let path = env::temp_dir().join(format!("slimsh-{}-{}.log", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed)));
-    let out = match File::create(&path) {
-        Ok(f) => f,
+    let created = out_dir().and_then(|dir| {
+        let path = dir.join(format!("{}.log", SEQ.fetch_add(1, Ordering::Relaxed)));
+        File::options().write(true).create_new(true).open(&path).map(|file| (path, file))
+    });
+    let (path, out) = match created {
+        Ok(pair) => pair,
         Err(e) => return (format!("slimsh: cannot create output file: {e}"), false),
     };
     let began = Instant::now();
@@ -258,6 +298,10 @@ pub fn serve() {
     for t in running {
         let _ = t.join();
     }
+    // Only succeeds when no long output was kept.
+    if let Ok(dir) = out_dir() {
+        let _ = fs::remove_dir(dir);
+    }
 }
 
 #[cfg(test)]
@@ -270,6 +314,21 @@ mod tests {
         for needs_shell in ["ls -la", "git status | wc -l", "git commit -m \"a b\"", "node a.js && echo", "cargo build > log", "node /c/x.js", "git --git-dir=/c/r status", "rg a\\.b", "A=1 git status", "git add *.rs", ""] {
             assert_eq!(direct_argv(needs_shell), None, "{needs_shell}");
         }
+    }
+
+    #[test]
+    fn only_a_git_install_supplies_bash() {
+        let base = env::temp_dir().join(format!("slimsh-root-{}", std::process::id()));
+        let git = base.join("Git");
+        for dir in ["Git/cmd", "Git/ucrt64/bin", "planted/shims", "planted/usr/bin", "other/bin"] {
+            fs::create_dir_all(base.join(dir)).unwrap();
+        }
+        fs::write(git.join("cmd/git.exe"), "").unwrap();
+        assert_eq!(git_root(&git.join("cmd")), Some(git.clone()));
+        assert_eq!(git_root(&git.join("ucrt64").join("bin")), Some(git.clone()));
+        assert_eq!(git_root(&base.join("planted").join("shims")), None);
+        assert_eq!(git_root(&base.join("other").join("bin")), None);
+        fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]

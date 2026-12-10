@@ -28,6 +28,9 @@ try {
     const provided = (out.match(/^\s*❯ (?:agents|skills): /gm) ?? []).length;
     check(provided >= 25, `agents + skills detected: ${provided}`);
 
+    const sec = sh('node scripts/security-check.mjs', dir);
+    check(sec.status === 0, `security check: ${(sec.stdout + sec.stderr).trim().split('\n').pop()}`);
+
     const t = sh('node hooks/test.mjs', dir);
     check(t.status === 0, `hook tests: ${t.stdout.trim().split('\n').pop()}`);
     const s = sh('node hooks/test-shell.mjs', dir);
