@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.1 (beta)
+
+Security release. Update if you installed 0.2.0 or earlier.
+
+**Fixed**
+- A folder name under `.slim-claude/deepwork/` in an opened repository was copied into session context, so a hostile repository could inject instructions just by being opened.
+- slimsh could pick up a `bash.exe` planted in a parent folder, and wrote command output to guessable temp files (relevant on shared Linux/macOS machines).
+- The destructive-command guard missed `rm -Rf`, `rm --recursive --force`, `find -delete`, and `git push origin +branch`.
+- `serde_json` updated to 1.0.157 (RUSTSEC-2026-0649, -0650, -0659).
+- `arbiter`, `hunter`, and `proctor` were described as read-only; they have a shell.
+
+**Added**
+- `SECURITY.md`, `scripts/security-check.mjs`, and a CI check that rejects pull requests changing `dist/`.
+- Opt-in `SLIMSH_ONLY=1`: send all shell commands through slimsh.
+
+**Platform:** the prebuilt slimsh binary is still Windows x64 only.
+
 ## 0.2.0 (beta)
 
 **Fixed**

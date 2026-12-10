@@ -11,7 +11,7 @@ An orchestrator that plans work and hands it to specialist subagents (search, ar
 UI, implementation, audits), plus skills and a few safety hooks, for Claude Code. Adapted from
 [oh-my-opencode-slim](https://github.com/alvinunreal/oh-my-opencode-slim) (MIT).
 
-> **Status: beta (v0.2.0).** Passes `claude plugin validate`; the hooks have automated tests (52 cases, plus 25 for slimsh) and a
+> **Status: beta (v0.2.1).** Passes `claude plugin validate`; the hooks have automated tests (66 cases, plus 26 for slimsh) and a
 > fresh-clone release gate. A live smoke suite (`scripts/smoke-live.mjs`, 36 real `claude -p` sessions on Windows)
 > confirms that with the orchestrator as main agent every agent is dispatched, read-only agents stay read-only,
 > the council runs 3 seats on 3 models plus a synthesis, and all skills load. Seven cases plant a known defect
@@ -133,7 +133,7 @@ overrides go in `~/.claude/agents/` or `.claude/agents/` so plugin updates do no
 
 ## Development
 
-Release notes: [`CHANGELOG.md`](CHANGELOG.md).
+Release notes: [`CHANGELOG.md`](CHANGELOG.md). Security notes: [`SECURITY.md`](SECURITY.md).
 
 Before a release, run all three:
 
@@ -142,6 +142,7 @@ claude plugin validate .
 node hooks/test.mjs                    # add --rust for the Rust hooks
 node scripts/build-dist.mjs            # after changing hooks/rust: rebuild dist/ for this platform
 node hooks/test-shell.mjs              # slimsh, through the shipped launcher and binary
+node scripts/security-check.mjs        # hidden characters, planted files, checksums, reviewed servers and hooks
 gh workflow run binaries               # build and commit dist/ for every platform
 node scripts/check-fresh-clone.mjs     # clones origin as a Windows user would (autocrlf=true) and re-validates
 node scripts/smoke-live.mjs            # live: real claude -p sessions per agent/skill; costs money (~$2-3 in total)
