@@ -27,7 +27,7 @@ export function sourceHash() {
 }
 
 function writeSums() {
-  const lines = fs.readdirSync(dist).filter((f) => f.startsWith('slimsh-')).sort().map((f) => `${sha(fs.readFileSync(path.join(dist, f)))}  ${f}`);
+  const lines = fs.readdirSync(dist).filter((f) => f.startsWith('slimsh-') && !f.endsWith('.old')).sort().map((f) => `${sha(fs.readFileSync(path.join(dist, f)))}  ${f}`);
   fs.writeFileSync(path.join(dist, 'SHA256SUMS'), `${lines.join('\n')}\n`);
 }
 
@@ -38,14 +38,22 @@ function build(target) {
   // Remap so the published binary carries no paths from the build machine.
   const rustupHome = process.env.RUSTUP_HOME ?? path.join(os.homedir(), '.rustup'); // std paths when rust-src is installed
   const flags = [`--remap-path-prefix=${cargoHome}=cargo`, `--remap-path-prefix=${rustupHome}=rustup`, `--remap-path-prefix=${root}=repo`];
-  if (target.endsWith('msvc')) flags.push('-Ctarget-feature=+crt-static'); // no VC++ runtime needed
+  // static CRT: no VC++ runtime needed. /Brepro: the same source and toolchain give a byte-identical file.
+  if (target.endsWith('msvc')) flags.push('-Ctarget-feature=+crt-static', '-Clink-arg=/Brepro');
   const targetDir = path.join(crate, 'target', 'dist');
   execFileSync('cargo', ['build', '--release', '--locked', '--target', target, '--target-dir', targetDir], {
     cwd: crate, stdio: 'inherit', env: { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags.join('\x1f') },
   });
   fs.mkdirSync(dist, { recursive: true });
   const built = path.join(targetDir, target, 'release', target.includes('windows') ? 'slim-hook.exe' : 'slim-hook');
-  fs.copyFileSync(built, path.join(dist, name));
+  const dest = path.join(dist, name);
+  // A running slimsh locks the file on Windows, but still lets it be renamed.
+  if (fs.existsSync(dest)) {
+    try { fs.rmSync(`${dest}.old`, { force: true }); } catch { /* still running from an earlier rebuild */ }
+    fs.renameSync(dest, fs.existsSync(`${dest}.old`) ? `${dest}.${process.pid}.old` : `${dest}.old`);
+  }
+  fs.copyFileSync(built, dest);
+  try { fs.rmSync(`${dest}.old`, { force: true }); } catch { /* in use: ignored by git, removed next build */ }
   if (process.platform !== 'win32') fs.chmodSync(path.join(dist, name), 0o755);
   fs.writeFileSync(path.join(dist, 'source.sha256'), `${sourceHash()}\n`);
   writeSums();

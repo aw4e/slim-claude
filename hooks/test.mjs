@@ -11,9 +11,9 @@ const useRust = process.argv.includes('--rust');
 const exe = path.join(here, 'rust', 'target', 'release', process.platform === 'win32' ? 'slim-hook.exe' : 'slim-hook');
 if (useRust && !fs.existsSync(exe)) { console.error(`missing ${exe}; run: cargo build --release (in hooks/rust)`); process.exit(2); }
 
-const run = (name, input) => {
+const run = (name, input, env = {}) => {
   const [cmd, args] = useRust ? [exe, [name]] : ['node', [path.join(here, `${name}.mjs`)]];
-  return spawnSync(cmd, args, { input: JSON.stringify(input), encoding: 'utf8' }).stdout.trim();
+  return spawnSync(cmd, args, { input: JSON.stringify(input), encoding: 'utf8', env: { ...process.env, SLIMSH_ONLY: '', ...env } }).stdout.trim();
 };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'slim-hook-test-'));
 const fake = { aws: 'AKIA' + 'A'.repeat(16), gh: 'ghp_' + 'a'.repeat(36), pk: '-----BEGIN RSA PRIVATE KEY-----' };
@@ -37,6 +37,14 @@ const tool = (tool_input) => run('guard-destructive', { tool_input });
 expect('slimsh run', tool({ cmd: 'git reset --hard' }), 'guard:');
 expect('slimsh run_batch cmds', tool({ cmds: ['git status', 'rm -rf x'] }), 'guard:');
 expect('slimsh safe batch', tool({ cmds: ['git status', 'ls'] }), '');
+const only = (tool_name, tool_input, on = '1') => run('guard-destructive', { tool_name, tool_input }, { SLIMSH_ONLY: on });
+expect('SLIMSH_ONLY denies Bash', only('Bash', { command: 'ls' }), '"deny"');
+expect('SLIMSH_ONLY denies PowerShell', only('PowerShell', { command: 'Get-ChildItem' }), 'slimsh');
+expect('SLIMSH_ONLY keeps background commands', only('Bash', { command: 'npm run dev', run_in_background: true }), '');
+expect('SLIMSH_ONLY leaves slimsh alone', only('mcp__plugin_slim-claude_slimsh__run', { cmd: 'ls' }), '');
+expect('SLIMSH_ONLY still guards slimsh', only('mcp__plugin_slim-claude_slimsh__run', { cmd: 'rm -rf x' }), 'guard:');
+expect('without SLIMSH_ONLY Bash passes', only('Bash', { command: 'ls' }, ''), '');
+expect('SLIMSH_ONLY session note', run('session-start', { cwd: os.tmpdir() }, { SLIMSH_ONLY: '1' }), 'SLIMSH_ONLY is on');
 // guard-secrets
 expect('aws key', secret({ file_path: 'a.txt', content: fake.aws }), 'AWS');
 expect('github token', secret({ file_path: 'a.txt', new_string: fake.gh }), 'GitHub');

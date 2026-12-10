@@ -92,6 +92,9 @@ The plugin ships **slimsh**, a small MCP server written in Rust, with two tools:
   250 ms. Eight `git` calls take 61 ms in one `run_batch` against 273 ms one after another. Against a bash-based tool the
   per-command gain is small; the larger saving is that a batch is one model turn instead of eight.
 - No persistent session: `cd` and variables do not carry over between calls. No interactive input.
+- **Send everything to slimsh (opt-in).** Set `"env": { "SLIMSH_ONLY": "1" }` in your `settings.json`: the Bash and
+  PowerShell tools are then denied (except background commands) and the model is told to use slimsh. This applies to
+  every session and every plugin on that machine, and your `Bash(...)` permission rules stop mattering.
 
 **The binary.** `dist/` holds the prebuilt file, **Windows x64 only for now**; the source is [`hooks/rust`](hooks/rust). Checksums are in
 `dist/SHA256SUMS`. To avoid trusting a prebuilt file, build it yourself: `node scripts/build-dist.mjs` (needs Rust).

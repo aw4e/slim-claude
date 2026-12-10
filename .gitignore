@@ -1,3 +1,4 @@
 .slim-claude/
 interview/
 hooks/rust/target/
+dist/*.old

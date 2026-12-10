@@ -42,6 +42,18 @@ fn ask(event: &str, reason: String) {
 
 fn guard_destructive(v: &Value) {
     let ti = &v["tool_input"];
+    let shell_tool = matches!(v["tool_name"].as_str(), Some("Bash" | "PowerShell"));
+    if shell_tool && env::var("SLIMSH_ONLY").as_deref() == Ok("1") && ti["run_in_background"] != true {
+        println!(
+            "{}",
+            json!({"hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": "slim-claude: SLIMSH_ONLY is on. Run this with mcp__plugin_slim-claude_slimsh__run (or mcp__plugin_slim-claude_slimsh__run_batch for several commands). Bash syntax; for a PowerShell cmdlet use: pwsh -NoProfile -c '...'."
+            }})
+        );
+        return;
+    }
     let mut parts: Vec<&str> = ["command", "cmd"].iter().filter_map(|k| ti[*k].as_str()).collect();
     if let Some(a) = ti["cmds"].as_array() {
         parts.extend(a.iter().filter_map(|c| c.as_str()));
@@ -172,6 +184,9 @@ fn session_start(v: &Value) {
                 notes.push(format!("Deepwork task \"{name}\" looks active. If this session continues it, load the deepwork skill and read .slim-claude/deepwork/{name}/progress.md before anything else."));
             }
         }
+    }
+    if env::var("SLIMSH_ONLY").as_deref() == Ok("1") {
+        notes.push("SLIMSH_ONLY is on: run every shell command with mcp__plugin_slim-claude_slimsh__run, or mcp__plugin_slim-claude_slimsh__run_batch for several. Bash syntax; for a PowerShell cmdlet use pwsh -NoProfile -c. The Bash and PowerShell tools are blocked except with run_in_background.".into());
     }
     if !notes.is_empty() {
         println!(

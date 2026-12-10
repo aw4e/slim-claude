@@ -24,6 +24,10 @@ if (fs.existsSync(deepwork)) {
   }
 }
 
+if (process.env.SLIMSH_ONLY === '1') {
+  notes.push("SLIMSH_ONLY is on: run every shell command with mcp__plugin_slim-claude_slimsh__run, or mcp__plugin_slim-claude_slimsh__run_batch for several. Bash syntax; for a PowerShell cmdlet use pwsh -NoProfile -c. The Bash and PowerShell tools are blocked except with run_in_background.");
+}
+
 if (notes.length) {
   console.log(JSON.stringify({
     hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: notes.join('\n') },
