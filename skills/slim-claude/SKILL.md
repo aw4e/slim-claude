@@ -12,7 +12,7 @@ that improve future runs. Suggest changes only for recurring behavior, not one-o
 
 - Plugin agents: `<plugin>/agents/{orchestrator,explorer,oracle,designer,fixer,observer,council,councillor}.md`. Frontmatter holds `model`, `tools` / `disallowedTools`; the body is the prompt.
 - Plugin skills: `<plugin>/skills/<name>/SKILL.md`.
-- MCPs: `<plugin>/.mcp.json` (`context7`, `gh_grep`).
+- MCPs: `mcpServers` in `<plugin>/.claude-plugin/plugin.json` (`context7`, `gh_grep`, `slimsh`).
 - Do not edit an installed plugin cache in place — edits are lost on update. To customize durably, shadow instead:
   - Agent override: `~/.claude/agents/<name>.md` (user scope) or `<project>/.claude/agents/<name>.md` (project scope, wins).
   - Skill override: `~/.claude/skills/<name>/SKILL.md` or `<project>/.claude/skills/<name>/`.

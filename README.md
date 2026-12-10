@@ -158,5 +158,5 @@ MIT. Built on oh-my-opencode-slim and community agents from the oh-my-opencode m
 ## Privacy
 
 The bundled MCP servers (`context7`, `gh_grep`) are remote: library and code-search queries made by you
-or the agents are sent to mcp.context7.com and mcp.grep.app. Delete `.mcp.json` to disable them. The
+or the agents are sent to mcp.context7.com and mcp.grep.app. Disable either one in `/mcp`. The
 hooks and the slimsh shell server run locally and send nothing (commands you run through slimsh do whatever those commands do). Full statement: [`PRIVACY.md`](PRIVACY.md).

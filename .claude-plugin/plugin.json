@@ -15,5 +15,21 @@
   },
   "privacyPolicyUrl": "https://github.com/aw4e/slim-claude/blob/main/PRIVACY.md",
   "homepage": "https://github.com/aw4e/slim-claude",
-  "repository": "https://github.com/aw4e/slim-claude"
+  "repository": "https://github.com/aw4e/slim-claude",
+  "mcpServers": {
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "gh_grep": {
+      "type": "http",
+      "url": "https://mcp.grep.app"
+    },
+    "slimsh": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/hooks/slimsh.mjs"
+      ]
+    }
+  }
 }

@@ -15,9 +15,9 @@ after Claude Code's permission prompt. It sends nothing itself and keeps long co
 **What leaves your machine.**
 - Whatever Claude Code itself sends to the model provider you use. This plugin does not change that;
   its agents and skills are additional prompts inside the same conversation.
-- Two optional remote MCP servers declared in `.mcp.json`: **context7** (`mcp.context7.com`) and
+- Two optional remote MCP servers declared in `.claude-plugin/plugin.json`: **context7** (`mcp.context7.com`) and
   **gh_grep** (`mcp.grep.app`). When an agent uses them, the library name or code-search query is sent
-  to that service and is governed by its own privacy policy. Delete `.mcp.json` to disable both.
+  to that service and is governed by its own privacy policy. Disable either one in `/mcp`.
 - Skills that call tools you already have (for example the `obsidian` skill using your own Obsidian
   MCP, or `orca` CLI commands) act through those tools only, and only when you ask or your own rules
   say so.
